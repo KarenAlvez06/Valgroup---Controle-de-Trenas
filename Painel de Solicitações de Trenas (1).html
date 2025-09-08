@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://painel.valgroup.com.br/solicitacoes" />
+    <title>Valgroup - Painel de Solicitações</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        valblue: '#005b9f',
+                        valgreen: '#4caf50',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <div class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="bg-valblue text-white shadow-md">
+            <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <img src="https://i.ibb.co/7xB68ZrV/valgroup-logo.png" alt="Valgroup Logo" class="h-10">
+                    <h1 class="text-xl md:text-2xl font-bold">Painel de Solicitações</h1>
+                    <button class="text-white hover:text-gray-200 ml-2" title="Atualizar dados" onclick="loadData()">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="hidden md:inline">Bem-vindo, PCM</span>
+                    <img src="https://i.ibb.co/QFmG4JNX/profile-pic.jpg" alt="PCM Profile" class="h-8 w-8 rounded-full object-cover">
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow container mx-auto px-4 py-6">
+            <!-- Filters and Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+                <!-- Filter Card -->
+                <div class="bg-white rounded-lg shadow p-4 md:col-span-1">
+                    <h2 class="text-lg font-semibold text-valblue mb-4">Filtros</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de Solicitação</label>
+                            <select id="filterTipo" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-valblue">
+                                <option value="">Todos</option>
+                                <option value="ENTREGA">Entrega</option>
+                                <option value="DEVOLUÇÃO">Devolução</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Setor</label>
+                            <select id="filterSetor" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-valblue">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Responsável</label>
+                            <select id="filterResponsavel" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-valblue">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                        <button id="applyFiltersBtn" class="w-full bg-valgreen text-white py-2 rounded-md hover:bg-green-600 transition duration-200" onclick="applyFilters()">
+                            Aplicar Filtros
+                        </button>
+                        <button id="clearFiltersBtn" class="w-full bg-gray-500 text-white py-2 rounded-md hover:bg-gray-600 transition duration-200" onclick="clearFilters()">
+                            Limpar Filtros
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-lg shadow p-4 flex items-center">
+                        <div class="p-3 rounded-full bg-blue-100 text-valblue mr-4">
+                            <i class="fas fa-box-open text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-500 text-sm">Total de Solicitações</p>
+                            <p id="totalSolicitacoes" class="text-2xl font-bold text-valblue">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-4 flex items-center">
+                        <div class="p-3 rounded-full bg-green-100 text-valgreen mr-4">
+                            <i class="fas fa-truck text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-500 text-sm">Entregas</p>
+                            <p id="totalEntregas" class="text-2xl font-bold text-valgreen">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-4 flex items-center">
+                        <div class="p-3 rounded-full bg-red-100 text-red-500 mr-4">
+                            <i class="fas fa-undo text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-500 text-sm">Devoluções</p>
+                            <p id="totalDevolucoes" class="text-2xl font-bold text-red-500">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center">
+                    <h2 class="text-lg font-semibold text-valblue">Lista de Solicitações</h2>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 bg-valblue text-white rounded-md text-sm hover:bg-blue-700" onclick="exportData()">
+                            <i class="fas fa-download mr-1"></i> Exportar
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <div class="w-full" style="max-height: 500px; overflow-y: auto;">
+                        <table class="min-w-full divide-y divide-gray-200 scrollbar-hide">
+                            <thead class="bg-gray-50 sticky top-0">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-valblue uppercase tracking-wider">Solicitação</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-valblue uppercase tracking-wider">Colaborador</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-valblue uppercase tracking-wider">Matrícula</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-valblue uppercase tracking-wider">Setor</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-valblue uppercase tracking-wider">Nº TRE</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-valblue uppercase tracking-wider">Responsável</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-valblue uppercase tracking-wider">Local</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-valblue uppercase tracking-wider">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody" class="bg-white divide-y divide-gray-200">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let allData = [];
+        let filteredData = [];
+
+        // Carrega os dados
+        async function loadData() {
+            try {
+                console.log('Tentando carregar dashboard_data.json...');
+                const response = await fetch('./dashboard_data.json');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                allData = await response.json();
+                console.log('Dados carregados com sucesso:', allData.length, 'registros');
+                filteredData = [...allData];
+                
+                populateFilters();
+                updateStats();
+                renderTable();
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+                console.log('Usando dados reais da planilha como fallback...');
+                loadRealData();
+            }
+        }
+
+        // Dados reais da planilha (36 registros)
+        function loadRealData() {
+            allData = [
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "TESTE", "MATRICULA": 1111, "SETOR": "TESTE", "Nº TRE": 2222, "RESPONSÁVEL PELA ENTREGA": "TESTE", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "DEVOLUÇÃO", "COLABORADOR": "TESTE", "MATRICULA": 0, "SETOR": "TESTE", "Nº TRE": 0, "RESPONSÁVEL PELA ENTREGA": "TESTE", "LOCAL DA ENTREGA": "TESTE"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "TESTE", "MATRICULA": 0, "SETOR": "TESTE", "Nº TRE": 264, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "SERGIO LUZ", "MATRICULA": 0, "SETOR": "PRODUÇÃO", "Nº TRE": 264, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "JOÃO E. C. SANTOS", "MATRICULA": 0, "SETOR": "PRD", "Nº TRE": 241, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "SIDNEY LOPES DOS SANTOS", "MATRICULA": 968, "SETOR": "IMPRESSO", "Nº TRE": 250, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "EDVAN CAMPELO DA SILVA", "MATRICULA": 825, "SETOR": "QUALIDADE", "Nº TRE": 235, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "QUALIDADE"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "TAMISÍO DOS SANTOS JOAQUIM", "MATRICULA": 529, "SETOR": "QUALIDADE", "Nº TRE": 529, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "QUALIDADE"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "FÁBIO FERREIRA DOS SANTOS", "MATRICULA": 932, "SETOR": "IMPRESSO", "Nº TRE": 237, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "EDISON OLIVEIRA DA SILVA", "MATRICULA": 999, "SETOR": "IMPRESSO", "Nº TRE": 269, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "ELIVELTON CONCEIÇÃO DE OLIVEIRA", "MATRICULA": 729, "SETOR": "IMPRESSO", "Nº TRE": 258, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "FERNANDO DA CONCEIÇÃO", "MATRICULA": 934, "SETOR": "IMPRESSO", "Nº TRE": 236, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "GUTEMBERGE DOS SANTOS", "MATRICULA": 994, "SETOR": "IMPRESSO", "Nº TRE": 251, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "LUCIANO FRANCISCO NASCIMENTO BORGES COSTA", "MATRICULA": 970, "SETOR": "IMPRESSO", "Nº TRE": 235, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "WAGNER CARVALHO VALENÇA ALVES", "MATRICULA": 971, "SETOR": "IMPRESSO", "Nº TRE": 254, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "GEMERSON SANTIAGO DIAS", "MATRICULA": 929, "SETOR": "IMPRESSO", "Nº TRE": 240, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "LEANDRO DOS SANTOS BRITO", "MATRICULA": 930, "SETOR": "IMPRESSO", "Nº TRE": 270, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "POTIGUARA SANTOS SILVA NEVES", "MATRICULA": 93, "SETOR": "IMPRESSO", "Nº TRE": 239, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "MARCIO CARDOSO DE SANTANA", "MATRICULA": 573, "SETOR": "STRETCH", "Nº TRE": 268, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "DEVOLUÇÃO", "COLABORADOR": "MARCIO CARDOSO DE SANTANA", "MATRICULA": 573, "SETOR": "STRETCH", "Nº TRE": 211, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "EMANOEL FERNANDO DE S. CONCEIÇÃO", "MATRICULA": 217, "SETOR": "CQ", "Nº TRE": 620, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "CQ"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "EDVAN CAMPELO DA SILVA", "MATRICULA": 235, "SETOR": "QUALIDADE", "Nº TRE": 235, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "QUALIDADE"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "GLUCE SOUZA", "MATRICULA": 650, "SETOR": "CQ", "Nº TRE": 275, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "CQ"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "WESLEY MONTENEGRO DOS SANTOS", "MATRICULA": 426, "SETOR": "CQ", "Nº TRE": 274, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "CQ"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "WAGNER PALMA RIQUELME", "MATRICULA": 497, "SETOR": "CQ", "Nº TRE": 256, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "CQ"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "MANUEL MONTENEGRO DE SANTANA JUNIOR", "MATRICULA": 702, "SETOR": "CQ", "Nº TRE": 243, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "CQ"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "RANIELLI LIMA DO CARMO", "MATRICULA": 849, "SETOR": "CQ", "Nº TRE": 231, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "CQ"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "ELTOM TELES FERREIRA", "MATRICULA": 743, "SETOR": "QUALIDADE", "Nº TRE": 222, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "CQ"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "TANISIO DOS SANTOS JOAQUIM", "MATRICULA": 529, "SETOR": "QUALIDADE", "Nº TRE": 227, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "QUALIDADE"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "LILIAN ARAGÃO SANTOS", "MATRICULA": 49, "SETOR": "QUALIDADE", "Nº TRE": 221, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "QUALIDADE"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "JULIO CEZAR GOME BRAGA", "MATRICULA": 1027, "SETOR": "PRD", "Nº TRE": 244, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "GESSERVALDO SENA DOS SANTOS", "MATRICULA": 785, "SETOR": "PROD", "Nº TRE": 248, "RESPONSÁVEL PELA ENTREGA": "LEONARDO", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "ANTONIO F. SANTOS SENA", "MATRICULA": 490, "SETOR": "RECUPERAÇÃO", "Nº TRE": 225, "RESPONSÁVEL PELA ENTREGA": "LEONARDO", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "SIDNEY LAGO DOS SANTOS", "MATRICULA": 250, "SETOR": "IMP", "Nº TRE": 250, "RESPONSÁVEL PELA ENTREGA": "YAGO QUEIROZ LIMA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "ÁDAMO CONCEIÇÃO GONÇALVES", "MATRICULA": 987, "SETOR": "SHRINK", "Nº TRE": 259, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"},
+                {"SOLICITAÇÃO": "ENTREGA", "COLABORADOR": "RODRIGO DA SILVA ROMANO", "MATRICULA": 605, "SETOR": "PRODUÇÃO", "Nº TRE": 232, "RESPONSÁVEL PELA ENTREGA": "KAREN ALVEZ ALMEIDA", "LOCAL DA ENTREGA": "MANUTENÇÃO"}
+            ];
+            
+            filteredData = [...allData];
+            populateFilters();
+            updateStats();
+            renderTable();
+            console.log('Dados reais carregados:', allData.length, 'registros');
+        }
+
+        // Popula os filtros com dados únicos
+        function populateFilters() {
+            const setores = [...new Set(allData.map(item => item.SETOR))].sort();
+            const responsaveis = [...new Set(allData.map(item => item['RESPONSÁVEL PELA ENTREGA']))].sort();
+
+            const setorSelect = document.getElementById('filterSetor');
+            const responsavelSelect = document.getElementById('filterResponsavel');
+
+            // Limpa opções existentes (exceto "Todos")
+            setorSelect.innerHTML = '<option value="">Todos</option>';
+            responsavelSelect.innerHTML = '<option value="">Todos</option>';
+
+            // Adiciona setores
+            setores.forEach(setor => {
+                if (setor) {
+                    const option = document.createElement('option');
+                    option.value = setor;
+                    option.textContent = setor;
+                    setorSelect.appendChild(option);
+                }
+            });
+
+            // Adiciona responsáveis
+            responsaveis.forEach(responsavel => {
+                if (responsavel) {
+                    const option = document.createElement('option');
+                    option.value = responsavel;
+                    option.textContent = responsavel;
+                    responsavelSelect.appendChild(option);
+                }
+            });
+        }
+
+        // Atualiza as estatísticas
+        function updateStats() {
+            const total = filteredData.length;
+            const entregas = filteredData.filter(item => item.SOLICITAÇÃO === 'ENTREGA').length;
+            const devolucoes = filteredData.filter(item => item.SOLICITAÇÃO === 'DEVOLUÇÃO').length;
+
+            document.getElementById('totalSolicitacoes').textContent = total;
+            document.getElementById('totalEntregas').textContent = entregas;
+            document.getElementById('totalDevolucoes').textContent = devolucoes;
+        }
+
+        // Renderiza a tabela
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            filteredData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 fade-in';
+                
+                const tipoClass = item.SOLICITAÇÃO === 'ENTREGA' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs rounded-full ${tipoClass}">${item.SOLICITAÇÃO}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">${item.COLABORADOR || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${item.MATRICULA || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${item.SETOR || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${item['Nº TRE'] || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${item['RESPONSÁVEL PELA ENTREGA'] || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${item['LOCAL DA ENTREGA'] || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <button class="text-valblue hover:text-blue-700 mr-2" onclick="viewDetails(${index})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="text-valgreen hover:text-green-600" onclick="editItem(${index})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Aplica filtros
+        function applyFilters() {
+            const tipoFilter = document.getElementById('filterTipo').value;
+            const setorFilter = document.getElementById('filterSetor').value;
+            const responsavelFilter = document.getElementById('filterResponsavel').value;
+
+            filteredData = allData.filter(item => {
+                return (!tipoFilter || item.SOLICITAÇÃO === tipoFilter) &&
+                       (!setorFilter || item.SETOR === setorFilter) &&
+                       (!responsavelFilter || item['RESPONSÁVEL PELA ENTREGA'] === responsavelFilter);
+            });
+
+            updateStats();
+            renderTable();
+        }
+
+        // Limpa filtros
+        function clearFilters() {
+            document.getElementById('filterTipo').value = '';
+            document.getElementById('filterSetor').value = '';
+            document.getElementById('filterResponsavel').value = '';
+            
+            filteredData = [...allData];
+            updateStats();
+            renderTable();
+        }
+
+        // Visualizar detalhes
+        function viewDetails(index) {
+            const item = filteredData[index];
+            alert(`Detalhes da Solicitação:\n\nTipo: ${item.SOLICITAÇÃO}\nColaborador: ${item.COLABORADOR}\nSetor: ${item.SETOR}\nNº TRE: ${item['Nº TRE']}\nResponsável: ${item['RESPONSÁVEL PELA ENTREGA']}\nLocal: ${item['LOCAL DA ENTREGA']}`);
+        }
+
+        // Editar item
+        function editItem(index) {
+            alert('Funcionalidade de edição será implementada em breve.');
+        }
+
+        // Exportar dados
+        function exportData() {
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + "Solicitação,Colaborador,Matrícula,Setor,Nº TRE,Responsável,Local\n"
+                + filteredData.map(item => 
+                    `"${item.SOLICITAÇÃO}","${item.COLABORADOR}","${item.MATRICULA}","${item.SETOR}","${item['Nº TRE']}","${item['RESPONSÁVEL PELA ENTREGA']}","${item['LOCAL DA ENTREGA']}"`
+                ).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "solicitacoes_trenas.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Carrega os dados quando a página é carregada
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
+
